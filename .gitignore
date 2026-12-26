@@ -1,0 +1,15 @@
+# Raw scraping dumps & archived drafts (not needed for submission)
+raw/
+archive_py/
+notebook_previews/
+
+# Intermediate preprocessing step CSVs (keep Final/ only)
+2. Data Preprocessing/Preprocessed Data/apps_after_*.csv
+
+# Jupyter / Python / OS clutter
+.ipynb_checkpoints/
+**/.ipynb_checkpoints/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
