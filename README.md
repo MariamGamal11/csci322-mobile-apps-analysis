@@ -30,9 +30,11 @@ csci322-mobile-apps-analysis/
 │   └── Preprocessed Data/Final/          # Clean final datasets (1,885 apps, 0 nulls)
 ├── 3. EDA & Visualization/               # Univariate, Outlier, Bivariate & Multivariate EDA
 │   ├── EDA_and_Visualization.ipynb
+│   ├── EDA_AND_VISUALIZATION_DOCS.md
 │   └── apps_clean_all.csv
-└── 4. Analysis & Modeling/               # Chi-Square, Simple, Polynomial & Multiple Regression
+└── 4. Analysis & Modeling/               # Chi-Square, Correlation, Regression & Learning Curve
     ├── Analysis_and_Modeling.ipynb
+    ├── ANALYSIS_AND_MODELING_DOCS.md
     └── figures/                          # High-resolution charts for report & presentation
 ```
 
