@@ -3,6 +3,11 @@ raw/
 archive_py/
 notebook_previews/
 
+# Local documentation & presentation notes (kept locally only)
+3. EDA & Visualization/EDA_AND_VISUALIZATION_DOCS.md
+3. EDA & Visualization/EDA_PRESENTATION_GUIDE.md
+4. Analysis & Modeling/ANALYSIS_AND_MODELING_DOCS.md
+
 # Intermediate preprocessing step CSVs (keep Final/ only)
 2. Data Preprocessing/Preprocessed Data/apps_after_*.csv
 
