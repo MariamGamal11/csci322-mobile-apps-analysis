@@ -1,154 +1,141 @@
-# Presentation Guide: Stage 3 — Exploratory Data Analysis & Visualization
+# Presentation Master Guide: Stage 3 — Foundational EDA & Visualization (6 Slides)
 
-**Dataset:** `apps_clean_all.csv` (`1,885` unique apps, `0` missing values, all $\ge 15$ ratings)  
+**Dataset:** `apps_clean_all.csv` (`1,885` unique mobile apps, `0` missing values, all $\ge 15$ ratings)  
 **Notebook:** `EDA_and_Visualization.ipynb`  
-**Research Questions:**
-- **Question 1 (Q1):** *Are paid apps rated significantly higher than free apps?*
-- **Question 2 (Q2):** *Does how recently an app was updated relate to its rating?*
+**Your Role:** Present the **6 foundational EDA slides** (data shape, skewness & log scaling, dataset composition, outlier investigation, and category landscape) that set up your teammate's deep dive into **Question 1** (*Are paid apps rated significantly higher than free apps?*) and **Question 2** (*Does how recently an app was updated relate to its rating?*).
 
 ---
 
 ## Slide 1: EDA Overview & Rating Distribution (Visual 1)
-- **Visual to insert:** `figures/01_rating_distribution_outliers.png`
-- **On-Slide Bullet Points:**
+- **Visual:** `figures/01_rating_distribution_outliers.png`
+- **On-Slide Bullets:**
   - Clean dataset: **1,885** unique apps (`0` missing values, all $\ge 15$ ratings).
-  - Ratings are **left-skewed**: Mean = **`4.22★`**, Median = **`4.41★`**.
-  - **92 IQR outliers (`4.9%`)** fall below the **`2.88★`** lower fence.
+  - **74.1%** of apps (`1,396`) are rated **`4.0★` or higher**.
+  - **Strongly left-skewed (`skew = -1.69`):** Median = **`4.41★`**, Mean = **`4.22★`**, SD = **`0.67★`**.
+  - **92 IQR outliers (`4.9%`)** fall below the **`2.88★`** lower fence (`Q1 = 3.95`, `Q3 = 4.67`, `IQR = 0.72`).
+- **Interpretation:**
+  App ratings pile up on the right (`4.0–4.8★`) with a long left tail stretching down to `1.0★`. Because those 92 low-rated apps pull the mean (`4.22★`) below the median (`4.41★`), reporting both mean and median is essential.
+- **How It Connects to Q1 & Q2:**
+  `rating` is the **target variable (Y)** for both Question 1 and Question 2. Understanding its left skew and 92-app tail right away determines how we compare Free vs. Paid (Q1) and Update Recency (Q2) fairly without being misled by averages alone.
 - **What to Say:**
-  > "Before answering our two research questions, we explored our clean dataset of 1,885 apps. First, looking at our target variable `rating`, it is strongly left-skewed—most apps sit between 4.0 and 4.8 stars, with a median of 4.41 and a mean of 4.22. Because of this skew, we report both mean and median throughout our analysis. We also spotted 92 low-rating apps below the 2.88-star IQR fence, so we investigated whether those outliers are data errors or real apps."
+  > "Before answering our two research questions, we explored our clean dataset of 1,885 unique apps. Looking at our target variable `rating`, it is strongly left-skewed—74% of apps score 4 stars or higher, with a median of 4.41 and a mean of 4.22. The mean is lower than the median because 92 low-rated apps fall below the 2.88-star IQR fence. That meant our first job was to check whether those 92 outliers are data errors or real apps. Meanwhile, our numeric predictors had the exact opposite problem—extreme right-skewness."
 
 ---
 
 ## Slide 2: Skewness & Why We Used Log10 Scaling (Visual 2)
-- **Visual to insert:** `figures/02_log_transform_comparison.png`
-- **On-Slide Bullet Points:**
-  - Raw `days_since_update` (`0–4,730` days) & `rating_count` (`15–7.2M`) are severely right-skewed.
-  - Just **10 mega-apps** squash `1,875` apps (`99.5%`) into one bar on raw `rating_count`.
-  - **Log10 scale** reveals the true distribution cleanly (`+1` = 10× larger).
+- **Visual:** `figures/02_log_transform_comparison.png`
+- **On-Slide Bullets:**
+  - **Raw `days_since_update`:** `0` to `4,726` days (median `119` days, `skew = +2.85`) → **`days_log`:** `skew = -0.19`.
+  - **Raw `rating_count`:** `1,875` apps (`99.5%`) sit under `~602K` ratings (median `644`), while just **10 mega-apps** (`602K–7.23M`) stretch the axis (`skew = +25.11`) → **`rating_count_log`:** `skew = +0.41`.
+  - **Log10 rule:** Every **`+1`** step = **10× larger** (`2 = 100`, `3 = 1,000`, `6 = 1,000,000`).
+- **Interpretation:**
+  Without log transformation, just 10 mega-apps (like *Avast Antivirus* with `7.23M` ratings) squash 99.5% of our dataset into one unreadable bar on the left. Taking $\log_{10}(x + 1)$ compresses extreme values without deleting real data and turns severely skewed variables into clean, symmetric distributions.
+- **How It Connects to Q1 & Q2:**
+  Directly prepares **`days_log`** (our main predictor for **Q2**) and **`rating_count_log`** (our popularity control in **Stage 4 Regression**). Without log scaling, raw `rating_count` barely correlates with rating (`r = +0.04`), whereas `rating_count_log` reveals the real relationship (`r = +0.15`).
 - **What to Say:**
-  > "Our numeric predictors had extreme right-skewness. On raw `rating_count` on the bottom left, just 10 giant apps with millions of ratings—like Avast Antivirus with 7.2 million—squash 99.5% of our dataset into one unreadable bar. Applying a base-10 log transform on the right spreads the data out cleanly, where every +1 step means 10 times bigger, making the distributions readable and ready for correlation and regression."
+  > "Our numeric predictors were heavily right-skewed. On raw `rating_count` at the bottom left, 1,875 apps—99.5% of our data—have fewer than 600,000 ratings with a median of just 644, while only 10 giant apps up to 7.2 million stretch the entire x-axis and crush everything into one bar. Applying a base-10 log transform on the right spreads the data cleanly—dropping skewness from +25.1 down to +0.41 for rating count, and from +2.85 to -0.19 for days since update—making them ready for correlation and regression."
 
 ---
 
 ## Slide 3: Dataset Composition & Early Warning Sign (Visual 3)
-- **Visual to insert:** `figures/03_dataset_composition.png`
-- **On-Slide Bullet Points:**
-  - **Update Recency:** Balanced across all 4 groups (`345–556` apps each) → reliable base for **Q2**.
-  - **Categories:** **`Games` = 872 apps (46% of dataset)** — key confounder for **Q1**.
-  - Paid apps were intentionally oversampled (~40% here vs. ~3–5% in real stores).
+- **Visual:** `figures/03_dataset_composition.png`
+- **On-Slide Bullets:**
+  - **Update Recency (`update_group`):** Well balanced across all 4 groups (`345–556` apps each; `29.5%` unupdated > 1 year).
+  - **Price Tiers (`price_group`):** `60.3%` Free (`1,137`) / `39.7%` Paid (`748`) *(intentionally oversampled, not real ~3–5% market share)*.
+  - **Categories (`category_clean`):** **`Games` = `872` apps (`46.3%`)** — over 6× bigger than #2 (`Tools & Utilities`, `133`).
+- **Interpretation:**
+  All four chronological update groups have strong, balanced sample sizes, while the category breakdown immediately reveals a major imbalance: nearly half of our entire dataset consists of `Games`.
+- **How It Connects to Q1 & Q2:**
+  - Confirms **Q2** has reliable sample sizes across all 4 update-recency groups (`Within a month` to `Over a year`).
+  - Gives an early warning for **Q1**: because `Games` makes up `46.3%` of all apps (and most paid apps in our sample are games), we **must** separate Games from Non-Games later so category mix doesn't disguise itself as a Paid vs. Free effect.
 - **What to Say:**
-  > "Here is what makes up our 1,885 apps. The four update-recency groups are well balanced with 345 to 556 apps each, which gives us reliable comparisons for Question 2. However, notice at the bottom that Games alone make up 46% of the dataset—872 apps. That gave us an early warning that we must separate Games from Non-Games when analyzing Question 1."
+  > "Here is what makes up our 1,885 apps. Top left, our four update-recency groups are well balanced with 345 to 556 apps each, which gives us a strong base for Question 2. Top right, our dataset is 60% free and 40% paid because paid apps were intentionally oversampled—not because 40% of real store apps are paid. Most importantly, at the bottom, Games alone represent 46% of the entire dataset—872 apps—warning us early that we must control for Games versus Non-Games when analyzing Question 1."
 
 ---
 
 ## Slide 4: Why Do Those 92 Rating Outliers Exist? (Visual 4A)
-- **Visual to insert:** `figures/04b_why_outliers_exist.png`
-- **On-Slide Bullet Points:**
-  - **76%** of outliers are **Free** (`6.2%` outlier rate vs. `2.9%` Paid).
-  - **81.5%** are **Non-Games** (`7.4%` rate vs. `1.9%` Games).
-  - **5× fewer ratings:** Outliers have median **`136` ratings** vs. **`688`** for normal apps.
-  - **Decision:** Kept all 92 outliers (real broken/abandoned apps, e.g., *Voice Remover* `1.0★`, 4,043 days old—not data errors).
+- **Visual:** `figures/04b_why_outliers_exist.png`
+- **On-Slide Bullets:**
+  - **Free vs. Paid:** Free apps have **>2× the outlier rate** (`6.2%` vs. `2.9%`; **76%** of all outliers are Free).
+  - **Non-Games vs. Games:** Non-Games have **nearly 4× the outlier rate** (`7.4%` vs. `1.9%`; **81.5%** of outliers are Non-Games).
+  - **Update Recency:** **67%** of outliers haven't been updated in `3+ months` (median `194` days old vs. `117` days for normal apps).
+  - **Popularity (`Median Rating Count`):** Outliers have **5× fewer ratings** (`136` vs. `688` for normal apps).
+- **Interpretation:**
+  Inspecting real examples (e.g., *Voice Remover* at `1.00★`, unupdated for `4,043` days; *avplayer* at `1.00★`, `3,471` days) proves these 92 outliers are **real broken or abandoned apps—not data-entry errors**. They concentrate in small, niche, free Non-Game apps where bad apps rarely grow popular and a small wave of angry users easily drags ratings below `2.88★`.
+- **How It Connects to Q1 & Q2:**
+  - **Connects to Q1:** Explains why Free apps look lower-rated overall—Free apps carry **76% of the low-rating tail** (`6.2%` outlier rate vs. `2.9%` Paid).
+  - **Connects to Q2:** Shows that **67% of broken/1–2 star outliers** haven't been updated in 3+ months, hinting that neglected apps break over time.
 - **What to Say:**
-  > "Instead of blindly deleting the 92 rating outliers, we investigated why they exist. They are mostly Free apps, Non-Games, and smaller niche apps with 5 times fewer ratings than normal apps. Checking real examples like 'Voice Remover'—1 star, last updated over 4,000 days ago—proved these are genuinely broken or abandoned apps rather than data mistakes, so we kept them."
+  > "Instead of blindly deleting the 92 outliers, we investigated who they are. First, checking real examples like 'Voice Remover'—1 star, last updated over 4,000 days ago—confirmed these are real broken or abandoned apps, not data mistakes, so we kept them. Second, they follow a clear profile: Free apps have twice the outlier rate of Paid apps, Non-Games have nearly four times the rate of Games, and on the right panel, typical outlier apps have only 136 ratings compared to 688 for normal apps—five times fewer—because bad apps rarely grow popular and smaller apps are much more easily dragged down by negative reviews."
 
 ---
 
 ## Slide 5: Which Categories Drive the Outliers? (Visual 4B)
-- **Visual to insert:** `figures/04c_outlier_rate_by_category.png`
-- **On-Slide Bullet Points:**
+- **Visual:** `figures/04c_outlier_rate_by_category.png`
+- **On-Slide Bullets:**
   - Dashed benchmark line = **`4.9%`** overall average outlier rate (`92 / 1,885`).
-  - **Highest outlier rates:** Travel & Navigation (**`16.7%`**), Entertainment & Sports (**`16.0%`**), Shopping & Food (**`10.0%`**).
-  - **Lowest outlier rates:** Games (**`1.9%`**), Music (**`0.0%`** — zero outliers!).
+  - **Above average (most outliers):** Travel & Navigation (**`16.7%`**), Entertainment & Sports (**`16.0%`**), Shopping & Food (**`10.0%`**), Lifestyle (**`9.7%`**).
+  - **Below average (cleanest):** Music (**`0.0%`** — zero outliers!), Games (**`1.9%`**), Personalization (**`2.2%`**), Health & Medical (**`3.4%`**), Education (**`4.7%`**).
+- **Interpretation:**
+  Using **rates (%)** instead of raw counts avoids a huge trap: `Games` has 17 outliers only because there are 872 games—its actual outlier rate is just **`1.9%` (2nd lowest)**! Real-world service, booking, and streaming categories exceed the `4.9%` benchmark by over **3×** because when a flight booking, delivery, or stream fails, users immediately leave 1-star reviews.
+- **How It Connects to Q1 & Q2:**
+  - **Connects to Q1:** Proves that the low-rating tail lives inside **Non-Game service categories** (which are overwhelmingly Free!), NOT Games (where most Paid apps live).
+  - **Connects to Q2:** Service/streaming apps depend on live servers and OS updates—foreshadowing why **Non-Games** lose ratings sharply when unupdated while **Games** stay flat!
 - **What to Say:**
-  > "Checking outlier rates by exact category prevented a raw-count trap: Games has 17 outliers only because there are 872 games—its actual outlier rate is just 1.9%, the second lowest! The bars above the 4.9% average line show the real culprits: real-world service and streaming categories like Travel & Navigation at 16.7% and Entertainment & Sports at 16%, over 3 times the average. Meanwhile, Music has zero outliers."
+  > "Zooming into all 15 exact categories prevented a raw-count trap. Games has 17 outliers only because there are 872 games—its actual rate is just 1.9%, the second lowest! Remember the dashed line at 4.9% is the overall average: shorter bars to the left like Music at 0% and Games at 1.9% are the cleanest categories, while longer bars to the right—Travel & Navigation at 16.7% and Entertainment & Sports at 16%—have over three times the average outlier rate because service and streaming failures trigger instant 1-star reviews."
 
 ---
 
-## Slide 6: Question 2 — Rating by Update Recency (Visual 5)
-- **Visual to insert:** `figures/05_q2_rating_by_update_group.png`
-- **On-Slide Bullet Points:**
-  - **Q2:** *Does how recently an app was updated relate to its rating?*
-  - **Consistent but modest downward trend:** `4.30★` → `4.24★` → `4.21★` → `4.15★` (`-0.15★` drop).
-  - **Wide spread inside every group:** `std` grows from `0.61` to `0.74` (heavy overlap on the boxplot).
+## Slide 6: Mean App Rating by Category (Visual 12)
+- **Visual:** `figures/13_rating_by_category.png`
+- **On-Slide Bullets:**
+  - Dashed line = **`4.22★`** overall mean (`Zoomed x-axis: 3.5 to 4.6`).
+  - **Highest-rated:** Music (**`4.39★`**), Health & Medical (**`4.35★`**), Personalization (**`4.33★`**), Education (**`4.30★`**), Games (**`4.30★`**).
+  - **Lowest-rated:** Entertainment & Sports (**`3.88★`**), Travel & Navigation (**`3.97★`**), Social (**`4.02★`**) — a **`0.51★`** gap from top to bottom.
+- **Interpretation:**
+  Category averages mirror Slide 5's outlier rates almost 1-to-1: **Music (`4.39★`)** had `0.0%` outliers, while **Entertainment & Sports (`3.88★`)** and **Travel & Navigation (`3.97★`)** had the two highest outlier rates (`16.0%` and `16.7%`).
+- **How It Connects to Q1 & Q2 (Handoff to Teammate):**
+  Because **`Games`** is both **46.3% of our dataset** (Slide 3) and **rated well above average (`4.30★`, only `1.9%` outliers)**, any analysis of **Q1 (Paid vs. Free)** or **Q2 (Update Recency)** that ignores category mix will be biased—directly setting up our teammate's stratified comparisons and regression models!
 - **What to Say:**
-  > "Moving to Question 2: when we order apps chronologically from updated within a month to over a year ago, average ratings show a consistent but modest downward trend—dropping 0.15 stars from 4.30 down to 4.15—while the spread widens from 0.61 to 0.74 as older apps collect more 1- and 2-star complaints. Notice on the left boxplot that the spread within each group is 4 to 5 times wider than the 0.15-star drop between groups—which explains why the group trend is real, yet the individual-level correlation in Stage 4 is weak."
+  > "Finally, ranking all 15 categories by mean rating brings our entire EDA full circle—it is an exact mirror image of Slide 5. Music is #1 at 4.39 stars with zero outliers, while Entertainment & Sports and Travel sit at the bottom at 3.88 and 3.97 stars with the highest outlier rates—over half a star lower. Notice also that Games sits well above the 4.22 average at 4.30 stars while making up 46% of our data. With that foundation clear, my teammate will now take over Question 1 and Question 2 with their targeted visuals, statistical tests, and regression models."
 
 ---
 
-## Slide 7: Question 2 Deep Dive — Store & Games vs. Non-Games (Visual 6)
-- **Visual to insert:** `figures/07b_q2_update_recency_by_store_and_games.png`
-- **On-Slide Bullet Points:**
-  - **By Store:** Drop is **nearly 5× steeper on App Store** (`4.51` → `4.17`, `-0.34★`) than Google Play (`-0.07★`).
-  - **By Category Group:** **Non-Games** drop sharply (`4.28` → `4.02`, `-0.26★`); **Games** stay nearly flat (`4.33` → `4.27`, `-0.06★`).
-- **What to Say:**
-  > "We then checked whether this update-recency pattern holds across stores and app types—and found two clear subgroup stories. On the left, the drop is almost 5 times steeper on the App Store than on Google Play. On the right, Non-Game apps like utilities, travel, and finance drop sharply when unupdated because they depend on OS compatibility and live servers, whereas finished Games still play fine without frequent updates."
+## What Did We Actually Benefit from Investigating the 92 Outliers?
+If the professor asks *"Why did you spend two slides on outliers—what did you gain from knowing that?"*, you have **4 strong, concrete answers**:
+
+1. **Made the Right Data-Integrity Decision (Keep, Don't Delete):** Proved the 92 low-rated apps are **real broken/abandoned apps**, not data errors—deleting them would have hidden real bad apps and artificially inflated our averages.
+2. **Explained Skewness & Guided Our Metrics:** Proved why `rating` is left-skewed (`-1.69`) and why Mean (`4.22★`) sits below Median (`4.41★`), justifying reporting medians alongside means and using non-parametric Chi-Square tests in Stage 4.
+3. **Uncovered a Key Confounder for Question 1:** Proved **81.5% of outliers are Non-Games** and **76% are Free**—showing that Free apps' lower overall average is dragged down by free service/streaming apps (`Travel 16.7%`, `Entertainment 16.0%`), not because paid apps are universally better.
+4. **Explained the Mechanism Behind Question 2:** Proved **67% of outliers** haven't been updated in `3+ months` and concentrate in live-service Non-Game categories—explaining *why* Non-Game apps lose ratings when unupdated (`-0.26★`) while finished Games (`1.9%` outliers) barely drop (`-0.06★`).
 
 ---
 
-## Slide 8: Question 1 — Overall Paid vs. Free Comparison (Visual 7)
-- **Visual to insert:** `figures/08_q1_paid_vs_free_overall.png`
-- **On-Slide Bullet Points:**
-  - **Q1:** *Are paid apps rated significantly higher than free apps?*
-  - **Overall look:** Paid = **`4.30★`** (`std 0.58`) vs. Free = **`4.17★`** (`std 0.72`) → **`+0.13★`** gap.
-  - **Key question:** Is this real, or driven by hidden confounders?
-- **What to Say:**
-  > "Now for Question 1. At first glance overall, Paid apps appear higher-rated at 4.30 stars versus 4.17 for Free apps, and more consistent. If we stopped here, we would say 'Yes.' However, remember our warning from Slide 3—so next we tested three possible confounders: Games vs. Non-Games, Store platform, and Sampling bias."
+## Complete Q&A Study Sheet (All Your Questions & Likely Professor Questions)
 
----
+1. **Q: Why does skewness need to be fixed, and why use BOTH Log10 and Z-score normalization?**
+   - **Memory hook:** **Log fixes the *shape* (skewness); Z-score fixes the *scale* (units).**
+   - Extreme skewness (like `rating_count` `skew = +25.1`) lets 10 mega-apps crush 99.5% of apps together, making plots unreadable and distorting correlations (`+0.04` raw → `+0.15` after log) and regression lines.
+   - **Log10 ($\log_{10}(x + 1)$)** compresses extreme right tails without deleting real data (dropping skew to `-0.19` and `+0.41`).
+   - **Z-score ($z = \frac{x - \text{mean}}{\text{SD}}$)** then puts every log column onto the exact same scale (`mean = 0`, `SD = 1`) so regression coefficients can be compared fairly across different units (days vs. EGP vs. rating counts).
 
-## Slide 9: Confounder #1 — Games vs. Non-Games Overall (Visual 8)
-- **Visual to insert:** `figures/08_q1_games_vs_nongames_overall.png`
-- **On-Slide Bullet Points:**
-  - **Games:** **`4.30★`** (`n = 872`) vs. **Non-Games:** **`4.15★`** (`n = 1,013`) → **`+0.15★`** gap.
-  - Paid apps in our dataset are heavily concentrated in Games (`64%` of Games are paid).
-- **What to Say:**
-  > "First, Games average 4.30 stars compared to 4.15 for Non-Games—a 0.15-star gap, even larger than the overall Paid-versus-Free gap. Because most paid apps in our dataset are games, pooling everything together mixes a category effect into a pricing effect."
+2. **Q: On Slide 2, do 1,875 apps have 500K ratings?**
+   - **No!** The first bar covers **everything from `15` up to `~602K` ratings**—meaning `1,875` apps (`99.5%`) sit *below* `602K` (with a typical median of just **`644`** ratings), while only **`10` mega-apps** sit above `602K` (up to `7.23M`), stretching the entire axis.
 
----
+3. **Q: Why did you add `+ 1` inside `log10(x + 1)`?**
+   - Because $\log_{10}(0)$ is undefined, and freshly updated apps have `days_since_update = 0` (and free apps have `price_egp = 0`). Adding `+1` cleanly maps `0 → 0`.
 
-## Slide 10: Confounder #2 — The Store Reversal (Visual 9)
-- **Visual to insert:** `figures/09_q1_games_nongames_by_store_bar.png`
-- **On-Slide Bullet Points:**
-  - **Google Play:** Paid > Free in both Games (`4.32` vs. `4.19`) and Non-Games (`4.31` vs. `4.06`).
-  - **App Store (Reversal!):** Games are tied (`4.40` vs. `4.39`), and **Free Non-Games beat Paid Non-Games (`4.29` vs. `4.12`)**!
-- **What to Say:**
-  > "When we split Games and Non-Games by store, we uncovered our biggest surprise: a Store Reversal. On Google Play, Paid apps beat Free in both Games and Non-Games. But on the App Store, Games are virtually tied—and in Non-Games, Free apps actually beat Paid apps by 0.17 stars! So 'Paid beats Free' is not universal across both stores."
+4. **Q: Why do outlier apps have 5× fewer ratings (`136` vs. `688`) on Slide 4?**
+   - **Two simple reasons (restaurant analogy):** (1) **Small numbers are fragile**—30 angry 1-star reviews barely dent an app with 1,000 ratings, but they crash an app with 100 ratings; (2) **Bad apps don't grow popular**—users avoid downloading 1–2 star apps, so they stay small while good apps accumulate hundreds or thousands of ratings.
 
----
+5. **Q: On Slide 5, does below `4.9%` mean those categories are outliers?**
+   - **No—the opposite!** Each bar is the **% of outliers inside that category**, and the `4.9%` dashed line is simply the **overall dataset average** (`92 / 1,885`). Shorter bars to the **left** of `4.9%` (Music `0%`, Games `1.9%`) are the **cleanest** categories; longer bars to the **right** (`Travel 16.7%`, `Entertainment 16.0%`) have the **most** bad outliers.
 
-## Slide 11: Confounder #3 — Sampling Bias Check (Visual 10)
-- **Visual to insert:** `figures/10_q1_bias_check_random_only.png`
-- **On-Slide Bullet Points:**
-  - **Random Free (`4.17★`) vs. Random Paid (`4.20★`)** → gap shrinks to just **`+0.03★`**!
-  - **Snowball Paid (`4.33★`)** — well-known Google Play paid games from *"Similar Apps"* — pull the overall paid average up.
-  - **App Store (`100%` random):** Free (`4.32★`) slightly edges out Paid (`4.22★`).
-- **What to Say:**
-  > "Finally, we checked sampling bias. Because paid apps are rare on Google Play, our team used snowball sampling through 'Similar Apps' links to collect paid apps—and those tend to be popular games averaging 4.33 stars. When we look only at randomly sampled apps, Paid (4.20) and Free (4.17) are practically identical—just a 0.03-star gap. This proves why controlling for sampling and store is essential."
+6. **Q: Why didn't you compare Egypt vs. the US?**
+   - During preprocessing (step B3), apps appearing in both markets had their duplicate Egyptian row dropped, so the two markets hold different apps and cannot be fairly compared as countries.
 
----
+7. **Q: Why does the dataset have ~40% paid apps when real app stores are ~95% free?**
+   - Paid apps were **intentionally oversampled** so we had enough paid records to test Question 1 reliably—we never claim 40% is the real store market share.
 
-## Slide 12: Price Tiers & Category Ranking — Wrapping Up EDA (Visuals 11 & 12)
-*(Keep on 1 combined slide, or split into Slide 12 & Slide 13 if you have time.)*
-- **Visuals to insert:** `figures/11_q1_rating_by_price_group.png` and `figures/13_rating_by_category.png`
-- **On-Slide Bullet Points:**
-  - **Price Sweet Spot:** Ratings climb up to **`High` (`4.42★`)**, then dip at **`Very high` (`4.24★`)**.
-  - **Category Ranking mirrors Outliers:** Top = **Music (`4.39★`, `0%` outliers)**; Bottom = **Entertainment & Sports (`3.88★`, `16.0%` outliers)** & **Travel (`3.97★`, `16.7%` outliers)**.
-- **What to Say:**
-  > "To wrap up EDA with two quick market insights: first, higher prices don't keep boosting ratings forever—ratings peak in the High tier at 4.42 stars and dip at Very High (4.24), where expensive apps face stricter user expectations. Second, ranking all 15 categories brings our whole EDA full circle: Music is #1 with 0% outliers, while Entertainment & Sports and Travel sit at the bottom with the highest outlier rates. Now we move to Stage 4 to test whether these patterns are statistically significant."
-
----
-
-## Oral-Defense Q&A Cheat Sheet (6 Likely Professor Questions)
-
-1. **Q: Doesn't Slide 6's steady downward trend (`4.30 → 4.15`) contradict Stage 4's weak correlation (`r = -0.10`)?**
-   - *A:* "No—they explain each other! Averaging 350–550 apps per group cancels out individual noise, revealing the real `-0.15★` drop ($p < 0.001$). Meanwhile, the spread inside every group (`std = 0.61–0.74★`) is 4–5× wider than the `-0.15★` drop, so individual apps overlap heavily and `r` is weak."
-2. **Q: Why didn't you delete the 92 rating outliers?**
-   - *A:* "We checked them first—they are real broken or abandoned apps (e.g., 1-star apps unupdated for 10 years), not data-entry errors. Deleting them would hide real market failures and bias our averages upward."
-3. **Q: Why didn't you compare Egypt vs. the US?**
-   - *A:* "During preprocessing (step B3), apps appearing in both markets had their duplicate Egyptian row dropped, so the two markets hold different apps and cannot be fairly compared as countries."
-4. **Q: Why does your dataset have ~40% paid apps when stores are ~95% free?**
-   - *A:* "Paid apps were intentionally oversampled so we had enough paid records to compare against free apps for Question 1—we never report 40% as the true store market share."
-5. **Q: Why did you zoom the y-axis on the mean bar charts (e.g., `3.8–4.5`)?**
-   - *A:* "Because all group means sit between `3.8` and `4.6`, zooming makes small differences readable. We always state the zoomed range clearly in the title and pair it with the full `1–5` boxplot so nothing is misleading."
-6. **Q: Is the snowball sampling bias fixable?**
-   - *A:* "You can't erase collection bias after the fact, so we controlled for it by stratifying Games vs. Non-Games and Google Play vs. App Store, checking the unbiased Random-Only subset, and verifying everything formally in Stage 4."
+8. **Q: Why did you zoom the x-axis (`3.5` to `4.6`) on Slide 6?**
+   - On a `0–5` scale, all 15 category averages look almost identical even though a `0.51★` gap (`3.88★` vs. `4.39★`) is huge in app stores. We label `(Zoomed Scale: 3.5 to 4.6)` explicitly in the title and print exact numbers on every bar so nothing is misleading.
